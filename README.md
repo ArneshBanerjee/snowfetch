@@ -1,32 +1,33 @@
 # snowfetch
 
-A live Christmas scene for your terminal. Snow drifts across the North Pole, tree lights twinkle, and Santa flies past a moonlit cabin. The header counts down to Christmas using your local clock.
+A Christmas scene that lives in your terminal scrollback. Snow drifts past a lit tree and a moonlit cabin while Santa and his reindeer fly overhead. The header counts down to Christmas on your local clock.
 
-## Run locally
+## Build and run
 
-Open an ANSI-compatible terminal on macOS or Linux with Python 3 available. Run the command from this folder.
+Build with a C11 compiler and Make on macOS or Linux.
 
 ```sh
+make
 ./snowfetch
 ```
 
-The full scene works best in a window around 100 columns by 30 rows. It adapts to smaller windows as you resize.
+`snowfetch` plays a short animation inline, leaves the final frame above your prompt, and returns to the shell.
 
-| Key | Action |
+| Command | Behavior |
 | --- | --- |
-| Space | Pause or resume the animation |
-| S | Toggle snowfall |
-| Q or Esc | Return to the shell |
+| `snowfetch --still` | Print a single frame immediately |
+| `snowfetch --live` | Animate inline until you quit |
+| `snowfetch --ascii` | Use ASCII glyphs |
+| `snowfetch --no-color` | Use plain ASCII without color |
+| `snowfetch --seed 25` | Revisit the same layout |
 
-`snowfetch --still` prints a single frame. Use `--ascii` for ASCII glyphs, `--no-color` for plain text, or `--seed 25` to revisit the same layout. Redirected output is a plain-text still.
+In live mode, use **Space** to pause or resume, **S** to toggle snow, and **Q** or **Esc** to quit. Resizing during animation returns you to the prompt. A pipe or redirected file gets a single plain-text frame.
 
 ## Run from any folder
 
-If `~/.local/bin` is on your `PATH`, you can create a symlink from the project folder.
+If `~/.local/bin` is on your `PATH`, you can link the executable from the project folder after building it.
 
 ```sh
 mkdir -p "$HOME/.local/bin"
 ln -s "$PWD/snowfetch" "$HOME/.local/bin/snowfetch"
 ```
-
-Then run `snowfetch` from any folder. The symlink points to this checkout.
