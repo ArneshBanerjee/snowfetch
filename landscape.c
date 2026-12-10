@@ -273,9 +273,82 @@ static void draw_landscape(Scene *scene, uint32_t *random)
     }
 }
 
+static void draw_window(Scene *scene, int x, int top, int bottom, bool wide)
+{
+    const int half = wide ? 1 : 0;
+    span(scene, top - 1, x - half - 1, x + half + 1, RGB(75, 50, 59));
+    for (int y = top; y < bottom; y++) {
+        span(scene, y, x - half - 1, x + half + 1, RGB(88, 51, 57));
+        plot(scene, x - half, y, RGB(254, 208, 118));
+        if (scene->window_count < COUNT(scene->windows)) {
+            scene->windows[scene->window_count++] =
+                (Light){x - half, y, RGB(254, 213, 130), y * .39};
+        }
+        if (wide) {
+            plot(scene, x, y, RGB(170, 106, 64));
+            plot(scene, x + 1, y, RGB(249, 162, 75));
+            if (scene->window_count < COUNT(scene->windows)) {
+                scene->windows[scene->window_count++] =
+                    (Light){x + 1, y, RGB(249, 162, 75), y * .39 + 1.25};
+            }
+        }
+    }
+    span(scene, bottom, x - half - 1, x + half + 1, RGB(179, 127, 102));
+}
+
+static void draw_cabin(Scene *scene)
+{
+    const int width = scene->width;
+    const int height = scene->art_height;
+    const int x = scaled(width, .74);
+    const int y = scaled(height, .83);
+    const int half = max_int(4, min_int(15, scaled(width, .118)));
+    const int wall = max_int(3, scaled(height, .178));
+    const int roof = max_int(2, scaled(wall, .91));
+    const int eave = y - wall;
+    const int peak = eave - roof;
+    const int ridge = x - half / 4;
+    const int chimney = x + half / 2;
+
+    span(scene, y + 1, x - half - 4, x + half + 4, RGB(63, 101, 140));
+    for (int row = eave; row <= y; row++) {
+        const Color log = row % 2 ? RGB(111, 61, 56) : RGB(133, 77, 66);
+        span(scene, row, x - half, x + half, log);
+        span(scene, row, x + half - half / 5, x + half, RGB(85, 53, 59));
+    }
+    for (int row = peak - 1; row <= eave; row++) {
+        span(scene, row, chimney, chimney + 1, RGB(133, 81, 74));
+    }
+    span(scene, peak - 1, chimney - 1, chimney + 2, RGB(181, 198, 208));
+    scene->chimney_x = chimney + 1;
+    scene->chimney_y = peak - 2;
+
+    const int roof_left = x - half - 2;
+    const int roof_right = x + half + 2;
+    const Point roof_shadow[] = {{ridge, peak}, {roof_right, eave + 1}, {roof_left, eave + 1}};
+    const Point roof_snow[] = {{ridge, peak}, {roof_right, eave}, {roof_left, eave}};
+    polygon(scene, roof_shadow, COUNT(roof_shadow), RGB(67, 72, 100));
+    polygon(scene, roof_snow, COUNT(roof_snow), RGB(163, 189, 211));
+    line(scene, (Point){ridge, peak}, (Point){roof_left, eave - 1}, RGB(225, 237, 241));
+    line(scene, (Point){ridge, peak}, (Point){roof_right, eave - 1}, RGB(204, 225, 235));
+    span(scene, eave + 1, x - half - 1, x + half + 1, RGB(54, 48, 66));
+    plot(scene, ridge, eave - 1, RGB(255, 188, 99));
+
+    const int window_top = min_int(y - 1, max_int(eave + 2, y - scaled(wall, .58)));
+    draw_window(scene, x - half + 2, window_top, y, half >= 7);
+    draw_window(scene, x + half - 2, window_top, y, half >= 7);
+    const int door_half = half >= 6 ? 1 : 0;
+    for (int row = window_top; row <= y; row++) {
+        span(scene, row, x - door_half, x + door_half, RGB(68, 45, 58));
+    }
+    plot(scene, x + door_half, y - 1, RGB(239, 185, 104));
+    span(scene, y + 1, x - 2, x + 2, RGB(176, 195, 206));
+}
+
 void scene_backdrop(Scene *scene)
 {
     uint32_t random = scene->seed ^ UINT32_C(0x94a53f6d);
     draw_sky(scene);
     draw_landscape(scene, &random);
+    draw_cabin(scene);
 }
