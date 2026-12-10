@@ -51,7 +51,7 @@ static int random_below(uint32_t *state, int limit)
 static void plot(Scene *scene, int x, int y, Color color)
 {
     if (x >= 0 && x < scene->width && y >= 0 && y < scene->art_height) {
-        scene->base[(size_t)y * scene->width + x] = color;
+        scene->base[(size_t)y * (size_t)scene->width + (size_t)x] = color;
     }
 }
 
@@ -60,7 +60,7 @@ static void span(Scene *scene, int y, int left, int right, Color color)
     if (y < 0 || y >= scene->art_height) {
         return;
     }
-    Color *row = scene->base + (size_t)y * scene->width;
+    Color *row = scene->base + (size_t)y * (size_t)scene->width;
     left = max_int(0, left);
     right = min_int(scene->width - 1, right);
     for (int x = left; x <= right; x++) {
@@ -232,7 +232,7 @@ static void draw_snowbanks(Scene *scene, uint32_t *random)
         const int x = random_below(random, width);
         const int start = scaled(height, .76);
         const int y = start + random_below(random, height - start);
-        const Color base = scene->base[(size_t)y * width + x];
+        const Color base = scene->base[(size_t)y * (size_t)width + (size_t)x];
         const Color color = color_mix(base, RGB(218, 238, 247), .08 + random_fraction(random) * .19);
         span(scene, y, x, x + random_below(random, 3), color);
     }
