@@ -137,7 +137,10 @@ static void drift_snow(Scene *scene, double elapsed)
         double speed = 1.8 + next_unit(&rng) * 5.3;
         double sway = sin(elapsed * 0.95 + next_unit(&rng) * turn) * 1.45;
         double wind_x = fmod(origin_x + elapsed * (0.45 + speed * 0.42) + sway, scene->width);
-        int x = (int)(wind_x < 0.0 ? wind_x + scene->width : wind_x);
+        int x = (int)floor(wind_x);
+        if (x < 0) {
+            x += scene->width;
+        }
         int y = (int)fmod(origin_y + elapsed * speed, scene->art_height);
         Color background = *pixel_at(scene, x, y);
 
