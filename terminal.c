@@ -68,6 +68,12 @@ static bool size_changed(WindowSize original)
     return current.columns != original.columns || current.lines != original.lines;
 }
 
+static bool can_control_tty(int fd)
+{
+    pid_t foreground = tcgetpgrp(fd);
+    return foreground < 0 || foreground == getpgrp();
+}
+
 static ColorMode terminal_colors(const TerminalOptions *options, const char *term)
 {
     if (!term || !*term || !strcmp(term, "dumb") ||
@@ -222,6 +228,12 @@ static bool same_cell(Cell a, Cell b, ColorMode mode)
 static bool print_frame(const Cell *cells, int width, int height, ColorMode mode, bool animated)
 {
     Output out = {.length = 0};
+    const char *line_break = "\n";
+    struct termios tty;
+    if (animated && (tcgetattr(STDOUT_FILENO, &tty) != 0 ||
+                     (tty.c_oflag & (OPOST | ONLCR)) != (OPOST | ONLCR))) {
+        line_break = "\r\n";
+    }
     for (int y = 0; y < height; ++y) {
         const Cell *row = &cells[y * width];
         int end = width;
@@ -232,7 +244,7 @@ static bool print_frame(const Cell *cells, int width, int height, ColorMode mode
         if (mode) {
             append_text(&out, RESET);
         }
-        append_text(&out, animated ? "\r\n" : "\n");
+        append_text(&out, line_break);
     }
     return send_output(&out);
 }
@@ -408,24 +420,22 @@ static int live_run(Scene *scene, int width, int height, WindowSize window,
 
     int result = 1;
     struct termios original;
-    bool reading = options->live;
+    int tty_fd = options->live ? STDIN_FILENO : STDOUT_FILENO;
     if (installed == sizeof signals / sizeof *signals &&
-        (!reading || tcgetattr(STDIN_FILENO, &original) == 0)) {
-        bool ready = !reading;
-        if (reading) {
-            struct termios direct = original;
-            direct.c_lflag &= (tcflag_t)~(ICANON | ECHO);
+        tcgetattr(tty_fd, &original) == 0) {
+        struct termios direct = original;
+        // Echoed keystrokes could displace the cursor while we repaint.
+        direct.c_lflag &= (tcflag_t)~(ECHO | ECHONL);
+        if (options->live) {
+            direct.c_lflag &= (tcflag_t)~ICANON;
             direct.c_cc[VMIN] = 1;
             direct.c_cc[VTIME] = 0;
-            ready = tcsetattr(STDIN_FILENO, TCSANOW, &direct) == 0;
         }
-        if (ready) {
+        if (tcsetattr(tty_fd, TCSANOW, &direct) == 0) {
             if (!interrupted_by) {
                 result = animate(scene, width, height, window, mode, options);
             }
-            if (reading) {
-                tcsetattr(STDIN_FILENO, TCSANOW, &original);
-            }
+            tcsetattr(tty_fd, TCSANOW, &original);
         }
     }
 
@@ -465,7 +475,8 @@ int terminal_run(const TerminalOptions *options)
         return 1;
     }
     int result;
-    if (options->still || !ansi || (options->live && !isatty(STDIN_FILENO))) {
+    if (options->still || !ansi || !can_control_tty(STDOUT_FILENO) ||
+        (options->live && (!isatty(STDIN_FILENO) || !can_control_tty(STDIN_FILENO)))) {
         const Cell *frame = scene_render(scene, 0, time(NULL), false, true, false);
         result = !print_frame(frame, width, height, mode, false);
     } else {
