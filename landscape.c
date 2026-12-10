@@ -345,10 +345,141 @@ static void draw_cabin(Scene *scene)
     span(scene, y + 1, x - 2, x + 2, RGB(176, 195, 206));
 }
 
+enum { TREE_LENGTH = 52, TREE_RADIUS = 42 };
+
+typedef struct {
+    int x;
+    int top;
+    int size;
+    int radius;
+    bool needles[TREE_LENGTH + 1][TREE_RADIUS * 2 + 1];
+} Tree;
+
+static void paint_foliage(Scene *scene, Tree *tree, uint32_t *random)
+{
+    static const struct {
+        double start;
+        double end;
+        double radius;
+    } tiers[] = {
+        {0, .42, .44}, {.20, .59, .63}, {.39, .77, .81}, {.56, .94, 1}
+    };
+    for (size_t i = 0; i < COUNT(tiers); i++) {
+        const int peak = scaled(tree->size, tiers[i].start);
+        const int bottom = scaled(tree->size, tiers[i].end);
+        const int radius = max_int(2, scaled(tree->radius, tiers[i].radius));
+        for (int row = peak; row <= bottom; row++) {
+            const double progress = (double)(row - peak) / max_int(1, bottom - peak);
+            const int half = scaled(radius, progress);
+            for (int x = -half; x <= half; x++) {
+                const double side = (double)x / max_int(1, half);
+                const double noise = random_fraction(random);
+                if (row == bottom && (fabs(side) > .85 || noise < .14)) {
+                    continue;
+                }
+                const double shadow = progress * progress;
+                const double shade = .43 + side * .20 + noise * .24 - shadow * shadow * .35;
+                Color color = color_mix(RGB(12, 58, 57), RGB(58, 155, 119), shade);
+                if ((side > .32 && noise > .81) ||
+                    (row > peak + 1 && fabs(side) > .77 && noise > .48)) {
+                    color = color_mix(color, RGB(137, 190, 174), .37 + noise * .24);
+                }
+                plot(scene, tree->x + x, tree->top + row, color);
+                tree->needles[row][x + TREE_RADIUS] = true;
+            }
+        }
+    }
+}
+
+static void add_light(Scene *scene, int x, int y, Color color, uint32_t *random)
+{
+    if (scene->light_count < COUNT(scene->lights) &&
+        x >= 0 && x < scene->width && y >= 0 && y < scene->art_height) {
+        const double phase = random_fraction(random) * full_circle;
+        scene->lights[scene->light_count++] = (Light){x, y, color, phase};
+    }
+}
+
+static void decorate_tree(Scene *scene, const Tree *tree, uint32_t *random)
+{
+    const Color gold = RGB(255, 210, 126);
+    static const double ribbons[] = {.30, .50, .69, .84};
+    for (size_t i = 0; i < COUNT(ribbons); i++) {
+        const int turn = i % 2 ? -1 : 1;
+        const int center = scaled(tree->size, ribbons[i]);
+        for (int x = -tree->radius; x <= tree->radius; x++) {
+            const double t = (double)x / tree->radius;
+            const int row = center + scaled(tree->size, turn * t * .12 + (1 - t * t) * .05);
+            if (row >= 0 && row <= tree->size && tree->needles[row][x + TREE_RADIUS]) {
+                plot(scene, tree->x + x, tree->top + row, RGB(173, 149, 76));
+                if ((x + tree->radius + center) % 3 == 0) {
+                    add_light(scene, tree->x + x, tree->top + row, gold, random);
+                }
+            }
+        }
+    }
+
+    static const Color ornaments[] = {
+        RGB(242, 80, 118), RGB(255, 174, 91), RGB(118, 226, 210), RGB(245, 224, 191)
+    };
+    for (int row = 1; row <= tree->size; row++) {
+        for (int x = -tree->radius; x <= tree->radius; x++) {
+            if (tree->needles[row][x + TREE_RADIUS] && random_fraction(random) < .09) {
+                const Color color = ornaments[random_below(random, COUNT(ornaments))];
+                add_light(scene, tree->x + x, tree->top + row, color, random);
+            }
+        }
+    }
+}
+
+static void draw_gift(Scene *scene, int x, int y, int width, int height, bool red)
+{
+    const Color gold = RGB(255, 210, 126);
+    const Color paper = red ? RGB(188, 60, 93) : RGB(49, 135, 139);
+    const Color lid = red ? RGB(232, 97, 122) : RGB(87, 183, 169);
+    const int ribbon = x + width / 2;
+    for (int row = 0; row < height; row++) {
+        span(scene, y + row, x, x + width - 1, row == 0 ? lid : paper);
+        plot(scene, ribbon, y + row, gold);
+    }
+    if (width >= 4) {
+        plot(scene, ribbon - 1, y - 1, gold);
+        plot(scene, ribbon + 1, y - 1, gold);
+    }
+}
+
+static void draw_tree(Scene *scene, uint32_t *random)
+{
+    const int x = scaled(scene->width, .27);
+    const int y = min_int(scene->art_height - 2, scaled(scene->art_height, .89));
+    const int size = max_int(6, min_int(TREE_LENGTH, scaled(scene->art_height, .57)));
+    const int radius = min_int(TREE_RADIUS, min_int(scaled(size, .83), max_int(3, scaled(scene->width, .21))));
+    Tree tree = {.x = x, .top = y - size, .size = size, .radius = radius};
+    const int trunk = max_int(1, radius / 8);
+    for (int row = y - 3; row <= y + 1; row++) {
+        span(scene, row, x - trunk, x + trunk, RGB(105, 68, 62));
+        plot(scene, x - trunk, row, RGB(151, 102, 79));
+    }
+    span(scene, y + 2, x - radius, x + radius + 2, RGB(65, 103, 148));
+
+    paint_foliage(scene, &tree, random);
+    decorate_tree(scene, &tree, random);
+    scene->topper_x = x;
+    scene->topper_y = max_int(1, tree.top - 2);
+
+    const int gift_height = max_int(2, min_int(4, size / 7));
+    const int gift_width = max_int(3, scaled(radius, .38));
+    draw_gift(scene, x - scaled(radius, .58), y - 3, gift_width, gift_height, true);
+    draw_gift(scene, x + scaled(radius, .20), y - 3, gift_width, gift_height, false);
+    draw_gift(scene, x + scaled(radius, .59), y - 1, gift_width, gift_height, true);
+    draw_gift(scene, x - scaled(radius, .28), y, gift_width + 1, gift_height, false);
+}
+
 void scene_backdrop(Scene *scene)
 {
     uint32_t random = scene->seed ^ UINT32_C(0x94a53f6d);
     draw_sky(scene);
     draw_landscape(scene, &random);
     draw_cabin(scene);
+    draw_tree(scene, &random);
 }
