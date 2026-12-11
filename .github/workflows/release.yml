@@ -4,8 +4,17 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag
+        required: true
+        type: string
 
 permissions: {}
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
 
 jobs:
   build:
@@ -31,6 +40,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
       - name: Build and smoke test
         env:
           MACOSX_DEPLOYMENT_TARGET: '11.0'
@@ -64,6 +74,7 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          gh release create "$GITHUB_REF_NAME" assets/snowfetch-* \
+          gh release create "$RELEASE_TAG" assets/snowfetch-* \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
