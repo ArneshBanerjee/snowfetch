@@ -4,13 +4,33 @@ A Christmas scene that lives in your terminal scrollback. Snow drifts past a lit
 
 ## Install
 
+### Homebrew
+
+```sh
+brew install arneshbanerjee/tap/snowfetch
+```
+
+To use the short name, add the tap once. Homebrew 6 and later also require the `brew trust` step.
+
+```sh
+brew tap arneshbanerjee/tap
+brew trust --formula arneshbanerjee/tap/snowfetch
+brew install snowfetch
+```
+
+### Shell installer
+
 Copy this line into Bash or Zsh on macOS or Linux (ARM64 or x86-64). It downloads the latest release and puts `snowfetch` on your `PATH`.
 
 ```sh
 eval "$(curl -fsSL https://github.com/ArneshBanerjee/snowfetch/raw/HEAD/install.sh || echo false)"
 ```
 
-Run `snowfetch` in the same terminal to play the animation. The command also works in new terminals and from any directory. To update, run the install command again.
+To update a shell installation, run its install command again.
+
+## Run
+
+Run `snowfetch` to play the animation. The command works immediately in the same terminal and from any directory.
 
 | Command | Behavior |
 | --- | --- |
