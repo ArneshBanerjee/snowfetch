@@ -2,16 +2,15 @@
 
 A Christmas scene that lives in your terminal scrollback. Snow drifts past a lit tree and a moonlit cabin while Santa and his reindeer fly overhead. The header counts down to Christmas on your local clock.
 
-## Build and run
+## Install
 
-Build with a C11 compiler and Make on macOS or Linux.
+Copy this line into Bash or Zsh on macOS or Linux (ARM64 or x86-64). It downloads the latest release and puts `snowfetch` on your `PATH`.
 
 ```sh
-make
-./snowfetch
+snowfetch_installer=$(curl -fsSL https://raw.githubusercontent.com/ArneshBanerjee/snowfetch/main/install.sh) && sh -c "$snowfetch_installer" && export PATH="$HOME/.local/bin:$PATH" && unset snowfetch_installer
 ```
 
-`snowfetch` plays a short animation inline, leaves the final frame above your prompt, and returns to the shell.
+Run `snowfetch` from any directory to play the animation. It leaves the final frame above your prompt and returns to the shell. To update, run the install command again.
 
 | Command | Behavior |
 | --- | --- |
@@ -23,11 +22,11 @@ make
 
 In live mode, use **Space** to pause or resume, **S** to toggle snow, and **Q** or **Esc** to quit. Resizing during animation returns you to the prompt. A pipe or redirected file gets a single plain-text frame.
 
-## Run from any folder
-
-If `~/.local/bin` is on your `PATH`, you can link the executable from the project folder after building it.
+## Build from source
 
 ```sh
-mkdir -p "$HOME/.local/bin"
-ln -s "$PWD/snowfetch" "$HOME/.local/bin/snowfetch"
+make
+./snowfetch
 ```
+
+Building from source requires a C11 compiler and Make.
