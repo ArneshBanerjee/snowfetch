@@ -1,5 +1,7 @@
 #!/bin/sh
-set -eu
+
+# Keep installer options and cleanup traps in a child shell when sourced.
+sh -eu <<'SNOWFETCH_INSTALL' &&
 
 case "$(uname -s)" in
     Darwin) platform=darwin ;;
@@ -58,3 +60,8 @@ case ":$PATH:" in
 esac
 
 printf 'Installed snowfetch to %s. Run snowfetch to play.\n' "$bin_dir/snowfetch"
+SNOWFETCH_INSTALL
+case "$PATH" in
+    "$HOME/.local/bin"|"$HOME/.local/bin":*) ;;
+    *) export PATH="$HOME/.local/bin${PATH:+:$PATH}" ;;
+esac

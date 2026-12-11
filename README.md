@@ -7,10 +7,10 @@ A Christmas scene that lives in your terminal scrollback. Snow drifts past a lit
 Copy this line into Bash or Zsh on macOS or Linux (ARM64 or x86-64). It downloads the latest release and puts `snowfetch` on your `PATH`.
 
 ```sh
-snowfetch_installer=$(curl -fsSL https://raw.githubusercontent.com/ArneshBanerjee/snowfetch/main/install.sh) && sh -c "$snowfetch_installer" && export PATH="$HOME/.local/bin:$PATH" && unset snowfetch_installer
+eval "$(curl -fsSL https://github.com/ArneshBanerjee/snowfetch/raw/HEAD/install.sh || echo false)"
 ```
 
-Run `snowfetch` from any directory to play the animation. It leaves the final frame above your prompt and returns to the shell. To update, run the install command again.
+Run `snowfetch` in the same terminal to play the animation. The command also works in new terminals and from any directory. To update, run the install command again.
 
 | Command | Behavior |
 | --- | --- |
